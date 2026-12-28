@@ -31,6 +31,10 @@
       <a href="config.html" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
         <i class="fas fa-cogs"></i> Config
       </a>
+      <button onclick="window.cerrarSesion()" 
+        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm font-semibold transition">
+  <i class="fas fa-sign-out-alt"></i> Salir
+</button>
       <div>
         <p class="font-semibold">Supervisor</p>
         <p class="text-blue-200 text-sm">Campo</p>
@@ -201,7 +205,40 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
     import { obtenerSeguimientoCompleto } from "./seguimiento.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    // ==========================================
+// GUARDIÁN DE SESIÓN (copiar en todas las páginas)
+// ==========================================
+const authInstance = getAuth(app);
 
+onAuthStateChanged(authInstance, (user) => {
+  if (!user) {
+    // Guardar la página original para volver después del login
+    sessionStorage.setItem('redirectAfterLogin', window.location.pathname.split('/').pop() || 'index.html');
+    window.location.href = 'login.html';
+  } else {
+    console.log('✅ Sesión activa:', user.email);
+    mostrarUsuarioEnHeader(user);
+  }
+});
+
+function mostrarUsuarioEnHeader(user) {
+  // Buscar un elemento con id="userName" y mostrar el email
+  const el = document.getElementById('userName');
+  if (el) el.textContent = user.email.split('@')[0];
+}
+
+window.cerrarSesion = async function() {
+  if (!confirm('¿Cerrar sesión?')) return;
+  try {
+    const { signOut } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js");
+    await signOut(authInstance);
+    window.location.href = 'login.html';
+  } catch (e) {
+    alert('Error al cerrar sesión: ' + e.message);
+  }
+};
+    
     // ⚠️ REEMPLAZA CON TUS DATOS DE FIREBASE
     const firebaseConfig = {
   apiKey: "AIzaSyDkxQ7H2ouGb7KTAS5ercSkCHx8quqA3yo",
