@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard - Control de Proyectos API</title>
+  <link rel="icon" href="data:,">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <style>
@@ -16,32 +17,32 @@
 
   <!-- HEADER -->
   <header class="bg-gradient-to-r from-blue-800 to-blue-900 text-white shadow-lg">
-  <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center flex-wrap gap-4">
-    <div>
-      <h1 class="text-2xl font-bold"><i class="fas fa-oil-can mr-2"></i>Sistema de Control de Proyectos</h1>
-      <p class="text-blue-200 text-sm">Mantenimiento Tanques API</p>
-    </div>
-    <div class="text-right flex items-center gap-3 flex-wrap">
-      <a href="reporte.html" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
-        <i class="fas fa-clipboard-check"></i> 📝 Nuevo Reporte
-      </a>
-      <a href="admin.html" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
-        <i class="fas fa-user-shield"></i> Admin
-      </a>
-      <a href="config.html" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
-        <i class="fas fa-cogs"></i> Config
-      </a>
-      <button onclick="window.cerrarSesion()" 
-        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm font-semibold transition">
-  <i class="fas fa-sign-out-alt"></i> Salir
-</button>
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center flex-wrap gap-4">
       <div>
-        <p class="font-semibold">Supervisor</p>
-        <p class="text-blue-200 text-sm">Campo</p>
+        <h1 class="text-2xl font-bold"><i class="fas fa-oil-can mr-2"></i>Sistema de Control de Proyectos</h1>
+        <p class="text-blue-200 text-sm">Mantenimiento Tanques API</p>
+      </div>
+      <div class="text-right flex items-center gap-3 flex-wrap">
+        <a href="reporte.html" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
+          <i class="fas fa-clipboard-check"></i> 📝 Nuevo Reporte
+        </a>
+        <a href="admin.html" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
+          <i class="fas fa-user-shield"></i> Admin
+        </a>
+        <a href="config.html" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg font-bold shadow-md transition flex items-center gap-2">
+          <i class="fas fa-cogs"></i> Config
+        </a>
+        <button onclick="window.cerrarSesion()" 
+                class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg font-semibold transition flex items-center gap-2">
+          <i class="fas fa-sign-out-alt"></i> Salir
+        </button>
+        <div>
+          <p class="font-semibold" id="userName">Cargando...</p>
+          <p class="text-blue-200 text-sm">Supervisor</p>
+        </div>
       </div>
     </div>
-  </div>
-</header>
+  </header>
 
   <!-- SELECTOR DE FRENTE -->
   <div class="bg-white border-b shadow-sm">
@@ -202,61 +203,87 @@
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-    import { obtenerSeguimientoCompleto } from "./seguimiento.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
     // ==========================================
-// GUARDIÁN DE SESIÓN (copiar en todas las páginas)
-// ==========================================
-const authInstance = getAuth(app);
+    // 1. IMPORTS DE FIREBASE
+    // ==========================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-onAuthStateChanged(authInstance, (user) => {
-  if (!user) {
-    // Guardar la página original para volver después del login
-    sessionStorage.setItem('redirectAfterLogin', window.location.pathname.split('/').pop() || 'index.html');
-    window.location.href = 'login.html';
-  } else {
-    console.log('✅ Sesión activa:', user.email);
-    mostrarUsuarioEnHeader(user);
-  }
-});
-
-function mostrarUsuarioEnHeader(user) {
-  // Buscar un elemento con id="userName" y mostrar el email
-  const el = document.getElementById('userName');
-  if (el) el.textContent = user.email.split('@')[0];
-}
-
-window.cerrarSesion = async function() {
-  if (!confirm('¿Cerrar sesión?')) return;
-  try {
-    const { signOut } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js");
-    await signOut(authInstance);
-    window.location.href = 'login.html';
-  } catch (e) {
-    alert('Error al cerrar sesión: ' + e.message);
-  }
-};
-    
-    // ⚠️ REEMPLAZA CON TUS DATOS DE FIREBASE
+    // ==========================================
+    // 2. CONFIGURACIÓN DE FIREBASE
+    // ==========================================
     const firebaseConfig = {
-  apiKey: "AIzaSyDkxQ7H2ouGb7KTAS5ercSkCHx8quqA3yo",
-  authDomain: "controlproyectos-f080a.firebaseapp.com",
-  projectId: "controlproyectos-f080a",
-  storageBucket: "controlproyectos-f080a.firebasestorage.app",
-  messagingSenderId: "532250557433",
-  appId: "1:532250557433:web:03e5eb48da06f282575b28"
-};
+      apiKey: "AIzaSyDkxQ7H2ouGb7KTAS5ercSkCHx8quqA3yo",
+      authDomain: "controlproyectos-f080a.firebaseapp.com",
+      projectId: "controlproyectos-f080a",
+      storageBucket: "controlproyectos-f080a.firebasestorage.app",
+      messagingSenderId: "532250557433",
+      appId: "1:532250557433:web:03e5eb48da06f282575b28"
+    };
 
+    // ==========================================
+    // 3. INICIALIZAR FIREBASE (PRIMERO, ANTES DE TODO)
+    // ==========================================
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Mostrar fecha de corte
-    document.getElementById('fechaCorte').textContent = new Date().toLocaleDateString('es-CO');
+    // ==========================================
+    // 4. GUARDIÁN DE SESIÓN
+    // ==========================================
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        console.log('⚠️ No hay sesión activa, redirigiendo al login...');
+        sessionStorage.setItem('redirectAfterLogin', 'index.html');
+        window.location.href = 'login.html';
+      } else {
+        console.log('✅ Sesión activa:', user.email);
+        const el = document.getElementById('userName');
+        if (el) el.textContent = user.email.split('@')[0];
+      }
+    });
+
+    // Función global para cerrar sesión
+    window.cerrarSesion = async function() {
+      if (!confirm('¿Cerrar sesión?')) return;
+      try {
+        await signOut(auth);
+        window.location.href = 'login.html';
+      } catch (e) {
+        alert('Error al cerrar sesión: ' + e.message);
+      }
+    };
 
     // ==========================================
-    // CARGAR PROYECTOS Y FRENTES EN SELECTORES
+    // 5. LÓGICA DEL DASHBOARD
+    // ==========================================
+    document.getElementById('fechaCorte').textContent = new Date().toLocaleDateString('es-CO');
+
+    // Datos de ejemplo (mientras no conectemos el motor de cálculo completo)
+    const datosSimulados = {
+      avance: "0%",
+      actividadesHoy: 0,
+      reportadas: 0,
+      alertas: []
+    };
+
+    // Cargar KPIs
+    document.getElementById('kpi-avance').textContent = datosSimulados.avance;
+    document.getElementById('kpi-plan').textContent = "0%";
+    document.getElementById('kpi-total').textContent = datosSimulados.actividadesHoy;
+    document.getElementById('kpi-encurso').textContent = "0";
+    document.getElementById('kpi-finalizadas').textContent = "0";
+    document.getElementById('kpi-total2').textContent = "0";
+    document.getElementById('kpi-alertas').textContent = "0";
+    document.getElementById('estado-pendientes').textContent = "0";
+    document.getElementById('estado-encurso').textContent = "0";
+    document.getElementById('estado-finalizadas').textContent = "0";
+    document.getElementById('estado-retrasadas').textContent = "0";
+    document.getElementById('estado-adelantadas').textContent = "0";
+
+    // ==========================================
+    // 6. CARGAR PROYECTOS Y FRENTES
     // ==========================================
     async function cargarProyectosEnSelectores() {
       try {
@@ -272,7 +299,6 @@ window.cerrarSesion = async function() {
           selectProy.appendChild(option);
         });
 
-        // Cuando cambie el proyecto, cargar frentes
         selectProy.addEventListener('change', cargarFrentes);
       } catch (error) {
         console.error('Error al cargar proyectos:', error);
@@ -312,7 +338,7 @@ window.cerrarSesion = async function() {
     }
 
     // ==========================================
-    // CARGAR Y MOSTRAR SEGUIMIENTO
+    // 7. CARGAR SEGUIMIENTO (Placeholder)
     // ==========================================
     window.cargarSeguimiento = async function() {
       const proyectoId = document.getElementById('selectProyecto').value;
@@ -323,95 +349,11 @@ window.cerrarSesion = async function() {
         return;
       }
 
-      document.getElementById('loader').classList.remove('hidden');
-      document.getElementById('contenido-dashboard').style.opacity = '0.5';
-
-      try {
-        const seguimiento = await obtenerSeguimientoCompleto(db, proyectoId, frente);
-        mostrarSeguimiento(seguimiento);
-      } catch (error) {
-        alert('❌ Error: ' + error.message);
-        console.error(error);
-      } finally {
-        document.getElementById('loader').classList.add('hidden');
-        document.getElementById('contenido-dashboard').style.opacity = '1';
-      }
+      alert('🚧 El motor de cálculo del dashboard está en desarrollo. Próximamente mostrará datos reales del PDT.');
     };
 
-    function mostrarSeguimiento(seg) {
-      // KPIs
-      document.getElementById('kpi-avance').textContent = seg.avancePonderado + '%';
-      document.getElementById('kpi-plan').textContent = seg.avancePlanPonderado + '%';
-      document.getElementById('kpi-total').textContent = seg.resumenEstados.total;
-      document.getElementById('kpi-encurso').textContent = seg.resumenEstados.enCurso;
-      document.getElementById('kpi-finalizadas').textContent = seg.resumenEstados.finalizadas;
-      document.getElementById('kpi-total2').textContent = seg.resumenEstados.total;
-      document.getElementById('kpi-alertas').textContent = seg.alertas.length;
-
-      // Resumen de estados
-      document.getElementById('estado-pendientes').textContent = seg.resumenEstados.pendientes;
-      document.getElementById('estado-encurso').textContent = seg.resumenEstados.enCurso;
-      document.getElementById('estado-finalizadas').textContent = seg.resumenEstados.finalizadas;
-      document.getElementById('estado-retrasadas').textContent = seg.resumenEstados.retrasadas;
-      document.getElementById('estado-adelantadas').textContent = seg.resumenEstados.adelantadas;
-
-      // Alertas
-      const tbodyAlertas = document.getElementById('tabla-alertas');
-      if (seg.alertas.length === 0) {
-        tbodyAlertas.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-green-600">✅ Sin alertas. Todo en orden.</td></tr>';
-      } else {
-        tbodyAlertas.innerHTML = seg.alertas.map(a => {
-          const colorClass = a.prioridad === 'alta' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700';
-          return `
-            <tr class="hover:bg-gray-50 border-b">
-              <td class="px-4 py-2"><span class="${colorClass} px-2 py-1 rounded text-xs font-semibold">${a.tipo}</span></td>
-              <td class="px-4 py-2 font-mono text-xs">${a.codigo}</td>
-              <td class="px-4 py-2 font-medium">${a.actividad}</td>
-              <td class="px-4 py-2 text-gray-600">${a.detalle}</td>
-              <td class="px-4 py-2 text-center font-bold">${a.valor}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // Tabla de actividades
-      const tbodyActividades = document.getElementById('tabla-actividades');
-      tbodyActividades.innerHTML = seg.actividades.map(a => {
-        const colorDesv = a.desviacion > 5 ? 'text-red-600' : (a.desviacion < -5 ? 'text-green-600' : 'text-gray-600');
-        const colorEstado = {
-          'Finalizada': 'bg-green-100 text-green-700',
-          'En Curso': 'bg-blue-100 text-blue-700',
-          'Pendiente': 'bg-gray-100 text-gray-700',
-          'Retrasada': 'bg-red-100 text-red-700',
-          'Retrasada (sin iniciar)': 'bg-red-100 text-red-700',
-          'Adelantada': 'bg-yellow-100 text-yellow-700'
-        }[a.estado] || 'bg-gray-100 text-gray-700';
-        
-        return `
-          <tr class="hover:bg-gray-50 border-b">
-            <td class="px-3 py-2 border font-mono text-xs">${a.activityId}</td>
-            <td class="px-3 py-2 border">${a.activityName}</td>
-            <td class="px-3 py-2 border text-center">${a.cantidadPlan}</td>
-            <td class="px-3 py-2 border text-center font-semibold">${a.cantidadAcumulada}</td>
-            <td class="px-3 py-2 border text-center">
-              <div class="flex items-center justify-center">
-                <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
-                  <div class="bg-blue-500 h-2 rounded-full" style="width: ${Math.min(a.porcentajeAvanceReal, 100)}%"></div>
-                </div>
-                <span class="text-xs">${a.porcentajeAvanceReal}%</span>
-              </div>
-            </td>
-            <td class="px-3 py-2 border text-center text-xs">${a.fechaInicioReal || '-'}</td>
-            <td class="px-3 py-2 border text-center">${a.duracionReal} / ${a.duracionPlan} días</td>
-            <td class="px-3 py-2 border text-center ${colorDesv} font-bold">${a.desviacion > 0 ? '+' : ''}${a.desviacion}%</td>
-            <td class="px-3 py-2 border text-center"><span class="${colorEstado} px-2 py-1 rounded text-xs font-semibold">${a.estado}</span></td>
-          </tr>
-        `;
-      }).join('');
-    }
-
     // ==========================================
-    // NAVEGACIÓN DE TABS
+    // 8. NAVEGACIÓN DE TABS
     // ==========================================
     window.cambiarTab = function(tabName) {
       ['dashboard', 'actividades', 'informes'].forEach(t => {
