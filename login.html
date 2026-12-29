@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Sistema de Control de Proyectos</title>
+  <link rel="icon" href="data:,">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #1a5490 0%, #2c3e50 100%);
+      min-height: 100vh;
+    }
+    .fade-in { animation: fadeIn 0.5s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md fade-in overflow-hidden">
+    
+    <!-- HEADER -->
+    <div class="bg-gradient-to-r from-blue-800 to-blue-900 text-white p-8 text-center">
+      <div class="text-5xl mb-3">🛢️</div>
+      <h1 class="text-2xl font-bold">Sistema de Control de Proyectos</h1>
+      <p class="text-blue-200 text-sm mt-1">Mantenimiento Tanques API - CW300828</p>
+    </div>
+
+    <!-- FORMULARIO -->
+    <div class="p-8">
+      <h2 class="text-xl font-bold text-gray-700 mb-6 text-center">
+        <i class="fas fa-user-lock text-blue-600 mr-2"></i>Iniciar Sesión
+      </h2>
+
+      <div id="alertBox" class="hidden mb-4 p-3 rounded text-sm"></div>
+
+      <form id="loginForm" onsubmit="event.preventDefault(); window.hacerLogin();">
+        <div class="mb-4">
+          <label class="block text-sm font-semibold text-gray-600 mb-2 uppercase">Correo Electrónico</label>
+          <input type="email" id="email" required 
+                 class="w-full border rounded-lg px-4 py-3 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+                 placeholder="supervisor@empresa.com">
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-sm font-semibold text-gray-600 mb-2 uppercase">Contraseña</label>
+          <div class="relative">
+            <input type="password" id="password" required 
+                   class="w-full border rounded-lg px-4 py-3 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition pr-12"
+                   placeholder="••••••••">
+            <button type="button" onclick="window.togglePassword()" 
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              <i class="fas fa-eye" id="eyeIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnLogin"
+                class="w-full bg-gradient-to-r from-blue-700 to-blue-900 hover:from-blue-800 hover:to-blue-950 text-white font-bold py-3 rounded-lg transition transform hover:scale-[1.02] shadow-lg flex items-center justify-center gap-2">
+          <i class="fas fa-sign-in-alt"></i> Ingresar al Sistema
+        </button>
+      </form>
+
+      <div class="mt-6 text-center text-xs text-gray-500">
+        <i class="fas fa-lock mr-1"></i>
+        Acceso restringido a personal autorizado
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="bg-gray-50 border-t px-8 py-4 text-center text-xs text-gray-500">
+      Formato PS-F-05 | Versión 1.0
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDkxQ7H2ouGb7KTAS5ercSkCHx8quqA3yo",
+      authDomain: "controlproyectos-f080a.firebaseapp.com",
+      projectId: "controlproyectos-f080a",
+      storageBucket: "controlproyectos-f080a.firebasestorage.app",
+      messagingSenderId: "532250557433",
+      appId: "1:532250557433:web:03e5eb48da06f282575b28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Si ya hay sesión activa, redirigir al dashboard
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        window.location.href = 'index.html';
+      }
+    });
+
+    window.togglePassword = function() {
+      const input = document.getElementById('password');
+      const icon = document.getElementById('eyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    };
+
+    function mostrarAlerta(msg, tipo) {
+      const box = document.getElementById('alertBox');
+      box.textContent = msg;
+      box.className = `mb-4 p-3 rounded text-sm ${
+        tipo === 'error' ? 'bg-red-100 text-red-800 border-l-4 border-red-500' :
+        'bg-green-100 text-green-800 border-l-4 border-green-500'
+      }`;
+      box.classList.remove('hidden');
+    }
+
+    window.hacerLogin = async function() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('btnLogin');
+
+      if (!email || !password) {
+        mostrarAlerta('❌ Debe ingresar correo y contraseña', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        mostrarAlerta('✅ Bienvenido, ' + userCredential.user.email, 'success');
+        setTimeout(() => {
+          // Si viene de una redirección, volver a la página original
+          const redirect = sessionStorage.getItem('redirectAfterLogin');
+          sessionStorage.removeItem('redirectAfterLogin');
+          window.location.href = redirect || 'index.html';
+        }, 800);
+      } catch (error) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Ingresar al Sistema';
+        
+        let mensaje = '❌ Error: ';
+        switch (error.code) {
+          case 'auth/invalid-email':
+            mensaje += 'El correo no es válido';
+            break;
+          case 'auth/user-not-found':
+            mensaje += 'El usuario no existe. Contacte al administrador.';
+            break;
+          case 'auth/wrong-password':
+            mensaje += 'Contraseña incorrecta';
+            break;
+          case 'auth/invalid-credential':
+            mensaje += 'Correo o contraseña incorrectos';
+            break;
+          case 'auth/too-many-requests':
+            mensaje += 'Demasiados intentos. Espere unos minutos.';
+            break;
+          default:
+            mensaje += error.message;
+        }
+        mostrarAlerta(mensaje, 'error');
+      }
+    };
+  </script>
+</body>
+</html>
