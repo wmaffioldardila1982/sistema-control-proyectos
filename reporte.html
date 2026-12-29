@@ -404,16 +404,37 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-    let currentUser = null;
-    let reporteActualId = null;
-    let valoresPredeterminados = {};
-    let actividadesPDTDisponibles = [];
+const auth = getAuth(app);
+const db = getFirestore(app);
+let currentUser = null;
+let reporteActualId = null;
+let valoresPredeterminados = {};
+let actividadesPDTDisponibles = [];
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) { currentUser = user; }
-    });
+// ==========================================
+// GUARDIÁN DE SESIÓN
+// ==========================================
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    console.log('⚠️ No hay sesión activa, redirigiendo al login...');
+    sessionStorage.setItem('redirectAfterLogin', 'reporte.html');
+    window.location.href = 'login.html';
+  } else {
+    console.log('✅ Sesión activa:', user.email);
+    currentUser = user;
+  }
+});
+
+// Función global para cerrar sesión
+window.cerrarSesion = async function() {
+  if (!confirm('¿Cerrar sesión?')) return;
+  try {
+    await signOut(auth);
+    window.location.href = 'login.html';
+  } catch (e) {
+    alert('Error al cerrar sesión: ' + e.message);
+  }
+};
 
     document.addEventListener('DOMContentLoaded', async function() {
       document.getElementById('fechaHoy').textContent = new Date().toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
